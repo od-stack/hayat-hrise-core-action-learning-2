@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hayat HRISE Core · Action Learning 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* One screen, one job: a sticky timer, one step, a few private notes. Step colours carry through to the PDF card. */
+:root{
+  --ink:#0F1B3D; --muted:#53607D; --bg:#F3F5FA; --card:#FFFFFF; --line:#D6DDEA;
+  --s1:#E5603F; --s1t:#FDEBE5;
+  --s2:#2B7DB5; --s2t:#E1EFF9;
+  --s3:#34925A; --s3t:#E1F3E8;
+  --s4:#7352C0; --s4t:#EBE5F8;
+  --s5:#E9A21B; --s5t:#FDF1D3; --s5ink:#3A2A00;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"Source Sans 3","Segoe UI",Arial,sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.5}
+.wrap{max-width:860px;margin:0 auto;padding:16px 16px 64px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(22px,5vw,30px);font-weight:800;text-transform:uppercase;line-height:1.05}
+h2{font-size:clamp(22px,5vw,30px);font-weight:800}
+p{margin:0 0 8px}
+.note{font-size:15px;color:var(--muted)}
+button{font-family:var(--display)}
+button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--s2);outline-offset:2px}
+[hidden]{display:none!important}
+
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.top .sub{font:500 12px var(--display);letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px}
+.tab{font:700 15px var(--display);background:none;border:0;padding:10px 12px;min-height:44px;color:var(--muted);cursor:pointer;border-radius:7px}
+.tab[aria-selected="true"]{background:var(--ink);color:#fff}
+
+.chip{display:inline-block;font:700 12px var(--display);letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:99px;color:#fff;white-space:nowrap}
+.c1{background:var(--s1)}.c2{background:var(--s2)}.c3{background:var(--s3)}.c4{background:var(--s4)}.c5{background:var(--s5);color:var(--s5ink)}
+.t1{background:var(--s1t)}.t2{background:var(--s2t)}.t3{background:var(--s3t)}.t4{background:var(--s4t)}.t5{background:var(--s5t)}
+.btn{font:700 16px var(--display);border:2px solid var(--ink);background:var(--ink);color:#fff;padding:12px 20px;min-height:48px;border-radius:10px;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--ink)}
+.btn.small{min-height:40px;padding:8px 14px;font-size:14px}
+.btn:active{transform:translateY(1px)}
+.btn[disabled]{opacity:.4;cursor:default}
+
+.sticky{position:sticky;top:0;z-index:10;background:var(--bg);padding:6px 0 10px}
+.timer{background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px}
+.timer-row{display:flex;align-items:center;gap:12px}
+.clock{font:800 clamp(44px,12vw,64px)/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.timer .info{flex:1;min-width:0}
+.timer .rnd{font:700 13px var(--display);letter-spacing:.05em;text-transform:uppercase;opacity:.8}
+.timer .ph{font:800 19px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timer .btn{background:#fff;color:var(--ink);border-color:#fff;min-width:96px}
+.bar{height:8px;border-radius:3px;background:rgba(255,255,255,.22);margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#fff}
+.pills{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px;margin-top:8px}
+.pill{border:2px solid var(--pc);background:#fff;color:var(--ink);border-radius:10px;padding:6px 4px;min-height:48px;font:700 12px/1.15 var(--display);cursor:pointer;text-align:center}
+.pill b{display:block;font-size:16px}
+.pill[aria-current="true"]{background:var(--pc);color:#fff}
+.pill[aria-current="true"].p5{color:var(--s5ink)}
+.pill.done{opacity:.55}
+
+.stage{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.stage-head{padding:16px 18px}
+.stage-head .row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:6px}
+.who{font:700 14px var(--display);letter-spacing:.05em;text-transform:uppercase}
+.stage-body{padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.do{font-size:21px;line-height:1.35}
+ul.tight{margin:4px 0 0;padding-left:22px}
+ul.tight li{margin:4px 0}
+.qs{display:flex;flex-direction:column;gap:6px}
+.qs div{background:var(--bg);border-radius:10px;padding:10px 14px;font-size:18px}
+.lens{border-radius:10px;padding:10px 14px}
+.lens b{font-family:var(--display)}
+.lens span{color:var(--muted);font-size:14px}
+.nav{display:flex;gap:10px;padding:0 18px 18px}
+.nav .btn{flex:1}
+.nav .btn.main{flex:2}
+.priv{font-size:14px;color:var(--muted)}
+.sheet{border-left:5px solid var(--ink);background:var(--bg);padding:10px 14px;border-radius:0 10px 10px 0;font-size:16px}
+
+label{display:block;font:700 15px var(--display);margin:10px 0 4px}
+textarea,input[type=text]{width:100%;font:17px var(--body);color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px;resize:vertical}
+textarea{min-height:70px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.done-box{text-align:center;padding:26px 18px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.quote{background:var(--s1t);border-radius:12px;padding:16px 20px;font:700 19px/1.35 var(--display);text-align:center;margin-top:12px}
+
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:12px}
+summary{font:700 16px var(--display);padding:14px 16px;cursor:pointer;min-height:48px}
+details>div{padding:0 16px 16px}
+.fbar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;margin-bottom:12px}
+.fbar .big{font:800 34px var(--display);font-variant-numeric:tabular-nums}
+.fbar .sp{flex:1}
+.fbar .btn{background:#fff;color:var(--ink);border-color:#fff}
+.fbar .btn.ghost{background:transparent;color:#fff}
+.now-card{border-radius:14px;border:1px solid var(--line);background:var(--card);overflow:hidden}
+.now-card .head{padding:16px 18px;background:var(--ink);color:#fff}
+.now-card .head .t{font:700 13px var(--display);letter-spacing:.06em;text-transform:uppercase;opacity:.8}
+.now-card .head h2{margin-top:2px}
+.now-card .body{padding:16px 18px}
+.say{border-left:5px solid var(--s2);background:var(--s2t);padding:10px 14px;border-radius:0 10px 10px 0;margin-top:12px}
+.next{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:12px;padding:12px 16px;border-radius:12px;background:var(--card);border:1px dashed var(--muted)}
+.fnav{display:flex;gap:10px;margin-top:12px}
+.fnav .btn{flex:1}
+.mini{display:grid;grid-template-columns:60px 1fr auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);font-size:16px}
+.mini:last-child{border-bottom:0}
+.mini .tm{font:800 15px var(--display);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:no-preference){.stage{animation:in .25s ease}@keyframes in{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Hayat HRISE Core<br>Action Learning 2</h1><div class="sub">Module 2 · Lead Team</div></div>
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button class="tab" role="tab" id="tab-journey" aria-selected="true">My journey</button>
+      <button class="tab" role="tab" id="tab-card" aria-selected="false">My card</button>
+      <button class="tab" role="tab" id="tab-run" aria-selected="false">Run</button>
+    </div>
+  </div>
+
+  <!-- JOURNEY -->
+  <section id="v-journey" role="tabpanel" aria-labelledby="tab-journey">
+    <div class="sticky">
+      <div class="timer">
+        <div class="timer-row">
+          <div class="clock" id="tClock">10:00</div>
+          <div class="info"><div class="rnd" id="tRound"></div><div class="ph" id="tPhase"></div></div>
+          <button class="btn" id="bStart">Start</button>
+        </div>
+        <div class="bar" aria-hidden="true"><i id="tFill"></i></div>
+      </div>
+      <div class="pills" id="pills" role="group" aria-label="Steps"></div>
+    </div>
+    <div class="stage" id="stage"></div>
+  </section>
+
+  <!-- MY CARD -->
+  <section id="v-card" role="tabpanel" aria-labelledby="tab-card" hidden>
+    <div class="card">
+      <h2>My Action Learning card</h2>
+      <p class="note">You write it, you keep it. Notes stay on this device only. Download the PDF at the end. Share it with your partner only if you want to.</p>
+      <label for="c_name">My name</label>
+      <input type="text" id="c_name" data-k="name" autocomplete="off">
+      <div id="cardFields"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:18px">
+        <button class="btn" id="bPdf">Download PDF</button>
+        <button class="btn ghost" id="bCopy">Copy text</button>
+      </div>
+      <p class="note" id="cardMsg" role="status" style="margin-top:8px"></p>
+      <textarea id="copyBox" readonly hidden aria-label="Card text to copy" style="margin-top:8px"></textarea>
+    </div>
+  </section>
+
+  <!-- RUN -->
+  <section id="v-run" role="tabpanel" aria-labelledby="tab-run" hidden>
+    <div class="fbar">
+      <div class="big" id="fClock">0:00:00</div>
+      <div class="sp"></div>
+      <button class="btn" id="fStart">Start</button>
+      <button class="btn ghost" id="fReset">Reset</button>
+    </div>
+    <div class="now-card" id="nowCard"></div>
+    <div class="next" id="nextCard"></div>
+    <div class="fnav">
+      <button class="btn ghost" id="fBack">Previous block</button>
+      <button class="btn" id="fNext">Next block</button>
+    </div>
+    <details>
+      <summary>All blocks</summary>
+      <div id="allBlocks"></div>
+    </details>
+    <div class="quote">“Great leaders do not always have the best answers. They ask the questions that unlock new thinking.”</div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function(){
+  function $(id){return document.getElementById(id)}
+  function pad(n){return (n<10?'0':'')+n}
+  function mmss(s){s=Math.max(0,Math.ceil(s));return pad(Math.floor(s/60))+':'+pad(s%60)}
+  function hmmss(s){s=Math.max(0,Math.floor(s));return Math.floor(s/3600)+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)}
+  function hm(min){return Math.floor(min/60)+':'+pad(min%60)}
+  function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+  function qs(a){return '<div class="qs">'+a.map(function(x){return '<div>'+x+'</div>'}).join('')+'</div>'}
+  function lens(c,name,sub,a){return '<div class="lens t'+c+'"><b>'+name+'</b> <span>'+sub+'</span><ul class="tight">'+a.map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul></div>'}
+  var STEPLBL={1:'Step 1 · Challenge',4:'Step 2 · Ask yourself',3:'Step 3 · Reflect',5:'Step 4 · Commitment',2:'Step 5 · Pair talk'};
+  function chip(c){return '<span class="chip c'+c+'">'+STEPLBL[c]+'</span>'}
+
+  /* ---------- tabs ---------- */
+  var VIEWS=['journey','card','run'];
+  function showView(n){VIEWS.forEach(function(v){$('v-'+v).hidden=(v!==n);$('tab-'+v).setAttribute('aria-selected',v===n?'true':'false')})}
+  VIEWS.forEach(function(v){$('tab-'+v).addEventListener('click',function(){showView(v);try{history.replaceState(null,'','#'+v)}catch(e){}})});
+  function fromHash(){var h=(location.hash||'').replace('#','');showView(VIEWS.indexOf(h)>=0?h:'journey')}
+  window.addEventListener('hashchange',fromHash);fromHash();
+
+  /* ---------- the journey ---------- */
+  var PAIRQ=qs(['What might you be missing here?','What question have you been avoiding asking yourself?','What would tell you in 3 weeks that this worked?']);
+  var ACTS=[
+   {step:1,short:'Challenge',name:'Write your challenge',min:10,who:'On your own',
+    doit:'Choose one real, current challenge in a team you work in: about trust, collaboration or conflict. It must be inside your influence. Write it in 2-3 sentences. Describe the problem, not the solution.',
+    extra:'<div class="sheet">Real and current. A team you work in. Important to you and the team. Inside your influence. If it starts with “my team…” or “the other department…”, rewrite it: <b>what is my role in this?</b></div>',
+    fields:[['ch','My challenge'],['why','Why it matters to me and my team']]},
+   {step:4,short:'Ask yourself',name:'Ask yourself questions',min:15,who:'On your own',
+    doit:'Read the questions below slowly. Pick the ones that make you pause. Answer them in your head or on paper, then capture two things.',
+    extra:
+     lens(1,'Trust Triangle','Logic, Authenticity, Empathy',['Which part of trust is weakest in how I show up here?','Where can I explain my decisions more clearly?','What do people look for most from me: clarity, consistency or empathy?'])+
+     lens(2,'Safety and team stage','Can people speak up?',['Can people here share ideas, mistakes and worries without punishment?','Which stage is this team in: Forming, Storming, Norming or Performing? What changed lately?'])+
+     lens(3,'4 Habits of collaboration','Connect, Use differences, Share one goal, Take action',['Who beyond my close circle could help? What do they see that I do not see?','Can everyone say our goal in one sentence? Who does what, by when?'])+
+     lens(5,'Conflict and Radical Candor','How I react, how I say it',['What is my conflict style here? What does the other person need?','Which box am I in: Ruinous Empathy, Obnoxious Aggression, Manipulative Insincerity or Radical Candor?','Am I caring personally and challenging directly?']),
+    fields:[['bq','The question that made me stop and think'],['av','The question I avoided asking myself']]},
+   {step:3,short:'Reflect',name:'Reflect and take ownership',min:15,who:'On your own',
+    doit:'Look at your answers. What do you see differently now? Choose the one leadership behaviour you will change.',
+    extra:qs(['What is my role in this challenge?','What is within my control?','What could I do differently as a leader?']),
+    fields:[['see','What I see differently now'],['bh','The leadership behaviour I will change']]},
+   {step:5,short:'Commitment',name:'Fill the last page: commitment',min:10,who:'On your own',
+    doit:'Turn your reflection into a commitment. Keep it small, real and doable in the next 3 weeks.',
+    extra:'<div class="sheet">“In the next 3 weeks, I will ______, to improve ______ in my team.”<br><span class="note">Example: I will choose Collaborating instead of Avoiding once, to improve our decisions.</span></div>',
+    fields:[['f1','Through this Action Learning experience, I learned…'],['f2','My one action for the next 3 weeks'],['f3','How I will know it worked'],['f4','My buddy for check-in','i']]},
+   {step:5,short:'Card',lbl:'Your card is ready',card:true,name:'Your card is ready',min:2,who:'On your own',
+    doit:'This is the card you will read to your partner. Check it, download your PDF and share it with your partner only if you want to.'},
+   {step:2,short:'Pair 1',name:'Pair talk: turn 1',min:8,who:'Pairs, you are matched in a breakout room',
+    doit:'Speaker: read your card to your partner (2 minutes). Listener: only ask questions. No advice, no stories about yourself.',
+    extra:PAIRQ+'<p class="note">Turn advice into a question. “Have you talked to Ali?” becomes “What would a conversation with Ali make possible?”</p>',
+    fields:[['pn','My partner’s name','i']]},
+   {step:2,short:'Pair 2',name:'Pair talk: turn 2',min:8,who:'Pairs, swap',
+    doit:'Swap. The other person reads their card, the first speaker now asks questions only.',
+    extra:PAIRQ},
+   {step:2,short:'After',name:'After the talk',min:4,who:'On your own',
+    doit:'Capture what you take away from the talk. Then open My card and download your PDF.',
+    fields:[['pq','The best question I heard from my partner'],['adj','What I will adjust after this talk']]}
+  ];
+  var ai=0,remaining=0,running=false,endAt=0,tick=null,finished=false;
+  var pills=$('pills');
+  ACTS.forEach(function(p,i){
+    var b=document.createElement('button');b.className='pill p'+p.step;b.style.setProperty('--pc','var(--s'+p.step+')');
+    b.innerHTML='<b>'+(i+1)+'</b>'+p.short;
+    b.setAttribute('aria-label','Step '+(i+1)+': '+p.name+', '+p.min+' minutes');
+    b.addEventListener('click',function(){finished=false;go(i)});
+    pills.appendChild(b);
+  });
+  function fieldHtml(f,pre){
+    var id=pre+f[0];
+    return '<label for="'+id+'">'+f[1]+'</label>'+(f[2]==='i'?'<input type="text" id="'+id+'" data-k="'+f[0]+'" autocomplete="off">':'<textarea id="'+id+'" data-k="'+f[0]+'"></textarea>');
+  }
+  function bindFields(root){
+    Array.prototype.forEach.call(root.querySelectorAll('[data-k]'),function(el){
+      var v=store('hral2_'+el.dataset.k);if(v)el.value=v;
+      el.addEventListener('input',function(){
+        store('hral2_'+el.dataset.k,el.value);
+        Array.prototype.forEach.call(document.querySelectorAll('[data-k="'+el.dataset.k+'"]'),function(o){if(o!==el)o.value=el.value});
+      });
+    });
+  }
+  function renderStage(){
+    var st=$('stage');
+    if(finished){
+      st.innerHTML='<div class="done-box t3"><h2>Journey complete</h2><p class="do">Your notes are saved on this device. Open your card and download the PDF.</p>'+
+        '<button class="btn" id="bAfter">Open my card</button><button class="btn ghost" id="bAgain">Back to the last step</button></div>';
+      $('bAfter').addEventListener('click',function(){showView('card');try{history.replaceState(null,'','#card')}catch(e){}window.scrollTo(0,0)});
+      $('bAgain').addEventListener('click',function(){finished=false;go(ACTS.length-1)});
+      return;
+    }
+    var p=ACTS[ai];
+    st.innerHTML=
+      '<div class="stage-head t'+p.step+'"><div class="row">'+(p.lbl?'<span class="chip c'+p.step+'">'+p.lbl+'</span>':chip(p.step))+'<span class="who">'+p.who+'</span></div><h2>'+(ai+1)+'. '+p.name+'</h2></div>'+
+      '<div class="stage-body"><div class="do">'+p.doit+'</div>'+(p.extra||'')+(p.card?cardStepHtml():'')+
+      (p.fields?'<div>'+p.fields.map(function(f){return fieldHtml(f,'s_')}).join('')+'<p class="priv" style="margin-top:6px">Private. Saved on this device and added to My card.</p></div>':'')+'</div>'+
+      '<div class="nav"><button class="btn ghost" id="bBack"'+(ai===0?' disabled':'')+'>Back</button>'+
+      '<button class="btn main" id="bNext">'+(ai===ACTS.length-1?'Finish':'Next: '+ACTS[ai+1].short)+'</button></div>';
+    $('bBack').addEventListener('click',function(){go(ai-1)});
+    $('bNext').addEventListener('click',function(){if(ai===ACTS.length-1)finish();else go(ai+1)});
+    bindFields(st);
+    if(p.card)bindCardStep();
+  }
+  function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+  function cardStepHtml(){
+    var rows=[['My challenge','ch'],['The question that made me stop and think','bq'],['The question I avoided asking myself','av'],['The leadership behaviour I will change','bh'],['My one action for the next 3 weeks','f2'],['How I will know it worked','f3']];
+    return '<div>'+rows.map(function(r){var v=val(r[1]);return '<div class="sheet" style="margin-bottom:8px"><small style="display:block;font:700 12px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">'+r[0]+'</small>'+(v?esc(v):'<span class="note">Not filled yet. Go back to add it.</span>')+'</div>'}).join('')+
+      '<label for="s_name">My name (shown on the PDF)</label><input type="text" id="s_name" data-k="name" autocomplete="off">'+
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px"><button class="btn" id="bPdf2">Download PDF</button><button class="btn ghost" id="bCopy2">Copy text</button></div>'+
+      '<p class="note" id="cardMsg2" role="status" style="margin-top:8px"></p>'+
+      '<p class="priv">You can download the PDF again after the pair talk, when your last two answers are filled.</p></div>';
+  }
+  function bindCardStep(){
+    function relay(){setTimeout(function(){$('cardMsg2').textContent=$('cardMsg').textContent},150)}
+    $('bPdf2').addEventListener('click',function(){$('bPdf').click();relay()});
+    $('bCopy2').addEventListener('click',function(){$('bCopy').click();relay()});
+  }
+  function paintBar(){
+    var p=ACTS[ai];
+    $('tRound').textContent='Step '+(ai+1)+' of '+ACTS.length;
+    $('tPhase').textContent=finished?'Journey complete':p.name;
+    $('tClock').textContent=finished?'00:00':mmss(remaining);
+    $('tFill').style.width=finished?'100%':((1-remaining/(p.min*60))*100)+'%';
+    var ps=pills.children;
+    for(var i=0;i<ps.length;i++){
+      if(!finished&&i===ai)ps[i].setAttribute('aria-current','true');else ps[i].removeAttribute('aria-current');
+      ps[i].classList.toggle('done',finished||i<ai);
+    }
+    $('bStart').textContent=running?'Pause':((remaining<p.min*60)&&!finished?'Resume':'Start');
+  }
+  function go(i){
+    ai=Math.max(0,Math.min(ACTS.length-1,i));
+    remaining=ACTS[ai].min*60;
+    if(running)endAt=Date.now()+remaining*1000;
+    renderStage();paintBar();
+    var s=document.querySelector('.sticky');if(s&&window.scrollY>s.offsetHeight)window.scrollTo(0,0);
+  }
+  function finish(){running=false;clearInterval(tick);finished=true;remaining=0;renderStage();paintBar()}
+  function loop(){
+    if(!running)return;
+    remaining=(endAt-Date.now())/1000;
+    if(remaining<=0){running=false;clearInterval(tick);remaining=0;paintBar();$('tPhase').textContent='Time is up';return}
+    $('tClock').textContent=mmss(remaining);
+    $('tFill').style.width=((1-remaining/(ACTS[ai].min*60))*100)+'%';
+  }
+  $('bStart').addEventListener('click',function(){
+    if(running){running=false;clearInterval(tick);paintBar();return}
+    if(finished){finished=false;ai=0;remaining=ACTS[0].min*60;renderStage()}
+    if(remaining<=0)remaining=ACTS[ai].min*60;
+    running=true;endAt=Date.now()+remaining*1000;clearInterval(tick);tick=setInterval(loop,250);paintBar();
+  });
+  go(0);
+
+  /* ---------- my card ---------- */
+  var CARD=[1,4,3,5,2].map(function(step){
+    var items=[];
+    ACTS.forEach(function(a){if(a.step===step)(a.fields||[]).forEach(function(f){items.push([f[1],f[0],f[2]])})});
+    var title=step===4?'Step 2 · Ask yourself':step===3?'Step 3 · Reflect':step===5?'Step 4 · Commitment':step===2?'Step 5 · Pair talk':'Step 1 · Challenge';
+    return {color:step,title:title,items:items};
+  });
+  $('cardFields').innerHTML=CARD.map(function(sec){
+    return '<div style="margin-top:18px"><span class="chip c'+sec.color+'">'+sec.title+'</span>'+
+      sec.items.map(function(it){return fieldHtml([it[1],it[0],it[2]],'c_')}).join('')+'</div>';
+  }).join('');
+  bindFields($('v-card'));
+  function val(k){var e=document.querySelector('[data-k="'+k+'"]');return e?e.value.trim():''}
+  function cardText(){
+    var t='HAYAT HRISE CORE · ACTION LEARNING 2 · MY CARD\n'+(val('name')?'Name: '+val('name')+'\n':'')+'\n';
+    CARD.forEach(function(sec){t+=sec.title+'\n';sec.items.forEach(function(it){t+='- '+it[0]+': '+(val(it[1])||'-')+'\n'});t+='\n'});
+    return t;
+  }
+  function say(m){$('cardMsg').textContent=m}
+  $('bCopy').addEventListener('click',function(){
+    var t=cardText(),box=$('copyBox');box.value=t;
+    function manual(){box.hidden=false;box.focus();box.select();say('Press Ctrl+C (Cmd+C on Mac) to copy.')}
+    try{navigator.clipboard.writeText(t).then(function(){say('Copied.');box.hidden=true},manual)}catch(e){manual()}
+  });
+  var RGB={1:[229,96,63],2:[43,125,181],3:[52,146,90],4:[115,82,192],5:[233,162,27]};
+  function buildPdf(){
+    var J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
+    var d=new J({unit:'mm',format:'a4'}),W=210,M=18,TW=W-2*M,y=M,page=1;
+    var date=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+    function footer(){d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(83,96,125);d.text('Hayat HRISE Core - Action Learning 2 - '+date,M,290);d.text('Page '+page,W-M,290,{align:'right'})}
+    function need(h){if(y+h>282){footer();d.addPage();page++;y=M}}
+    d.setFont('helvetica','bold');d.setFontSize(20);d.setTextColor(15,27,61);d.text('ACTION LEARNING 2',M,y+8);y+=14;
+    d.setFont('helvetica','normal');d.setFontSize(12);d.setTextColor(83,96,125);d.text('Hayat HRISE Core - Module 2 - My card',M,y);y+=7;
+    if(val('name')){d.setFontSize(13);d.setTextColor(15,27,61);d.text(val('name'),M,y);y+=7}
+    d.setFontSize(10);d.setTextColor(83,96,125);d.text(date,M,y);y+=10;
+    CARD.forEach(function(sec){
+      need(18);
+      var c=RGB[sec.color];d.setFillColor(c[0],c[1],c[2]);d.rect(M,y,TW,8,'F');
+      d.setFont('helvetica','bold');d.setFontSize(11);
+      if(sec.color===5)d.setTextColor(58,42,0);else d.setTextColor(255,255,255);
+      d.text(sec.title.toUpperCase(),M+3,y+5.5);y+=13;
+      sec.items.forEach(function(it){
+        var v=val(it[1]);
+        d.setFont('helvetica','bold');d.setFontSize(11);
+        var lab=d.splitTextToSize(it[0],TW);need(lab.length*5+8);
+        d.setTextColor(83,96,125);d.text(lab,M,y);y+=lab.length*5;
+        d.setFont('helvetica','normal');d.setFontSize(12);
+        var lines=d.splitTextToSize(v||'-',TW);
+        d.setTextColor(15,27,61);
+        lines.forEach(function(ln){need(6);d.text(ln,M,y);y+=5.8});
+        y+=5;
+      });
+      y+=3;
+    });
+    footer();
+    return d;
+  }
+  $('bPdf').addEventListener('click',function(){
+    var doc=buildPdf();
+    if(!doc){say('The PDF tool did not load. Use Copy text instead.');return}
+    var nm=(val('name')||'My').replace(/[^A-Za-z0-9 _-]/g,'').trim().replace(/\s+/g,'-')||'My';
+    try{
+      var url=URL.createObjectURL(doc.output('blob')),a=document.createElement('a');
+      a.href=url;a.download=nm+'-Action-Learning-2-Card.pdf';document.body.appendChild(a);a.click();
+      setTimeout(function(){URL.revokeObjectURL(url);a.remove()},1000);say('PDF downloaded.');
+    }catch(e){say('Could not download here. Use Copy text instead.')}
+  });
+
+  /* ---------- run view (facilitator) ---------- */
+  var RAW=[
+   {d:10,t:'Opening',i:['Say why: “Today you work on your own real challenge. Nobody gives advice. You ask yourself questions.”','Explain the flow: challenge, ask yourself, reflect, commitment, then a pair talk.','Remind them of Module 2: trust, collaboration, conflict. Keep the team inventory results and the Trust Recipe in mind.','Notes are private and stay on each person’s device.','Share the link in the chat.']},
+   {d:10,t:'Step 1: Challenge',s:[1],i:['Everyone writes one real, current team challenge inside their influence.','If a challenge blames “my team / the other department”, send one line in the chat: “What is your role in this?”']},
+   {d:15,t:'Step 2: Ask yourself',s:[4],i:['Point to the four lenses: Trust Triangle, Safety and team stage, 4 Habits, Conflict and Radical Candor.','Silence is fine. Count to ten before you help.','Remind: pick the questions that make you pause. Capture the best one and the avoided one.']},
+   {d:15,t:'Step 3: Reflect',s:[3],i:['Role, control, one leadership behaviour to change.']},
+   {d:12,t:'Step 4: Commitment and card',s:[5],i:['Small, specific, 3 weeks. How will I know it worked? Who is my buddy?','Then the card step (2 min): they check the card, add their name and download the PDF.','They can download it again after the pair talk, when the last two answers are filled.']},
+   {d:5,t:'Set up the pairs',i:['Open Teams breakout rooms: random pairs of 2, no roles.','Odd number: make one group of 3. The third person listens and watches the questions.','Give the return time.']},
+   {d:16,t:'Pair talk: two turns',s:[2],i:['Turn 1, 8 min: speaker reads the card, listener only asks questions.','Turn 2, 8 min: swap.','Visit rooms briefly. Listen, do not lead. If advice sneaks in: “Can you turn that into a question?”'],say:'“If the other person can answer yes or no, try the question again.”'},
+   {d:4,t:'After the talk',i:['Everyone fills “best question I heard” and “what I will adjust”, then downloads the PDF.']},
+   {d:10,t:'Plenary and close',i:['Ask: “Which question helped most?” 2-3 volunteers.','Ask: “What will you do differently with your team next week?”','Link back to Module 2: trust, collaboration, conflict. Name the next step.']}
+  ];
+  var BLOCKS=[],t0=0;RAW.forEach(function(b){BLOCKS.push({start:t0,dur:b.d,title:b.t,steps:b.s||[],items:b.i,say:b.say});t0+=b.d});
+  var elapsed=0,fBase=0,fStart=0,fRun=false,fTick=null;
+  function curIdx(){
+    var m=elapsed/60;
+    for(var i=0;i<BLOCKS.length;i++){if(m>=BLOCKS[i].start&&m<BLOCKS[i].start+BLOCKS[i].dur)return i}
+    return elapsed===0?0:BLOCKS.length-1;
+  }
+  function fPaint(){
+    $('fClock').textContent=hmmss(elapsed);
+    var i=curIdx(),b=BLOCKS[i],left=(b.start+b.dur)*60-elapsed;
+    $('nowCard').innerHTML=
+      '<div class="head"><div class="t">'+hm(b.start)+' – '+hm(b.start+b.dur)+' · '+b.dur+' min · block '+(i+1)+' of '+BLOCKS.length+'</div><h2>'+b.title+'</h2>'+
+      '<div class="t" style="margin-top:6px">'+(fRun||elapsed>0?(left>0?mmss(left)+' left in this block':'Block time is over'):'Press Start when the session begins')+'</div></div>'+
+      '<div class="body"><ul class="tight" style="font-size:19px">'+b.items.map(function(t){return '<li>'+t+'</li>'}).join('')+'</ul>'+(b.say?'<div class="say">'+b.say+'</div>':'')+'</div>';
+    var n=BLOCKS[i+1];
+    $('nextCard').innerHTML=n?'<div><span class="note">Next</span><br><b>'+n.title+'</b></div><div class="note">'+hm(n.start)+' · '+n.dur+' min</div>':'<div><b>This is the last block.</b></div>';
+    $('fBack').disabled=i===0;$('fNext').disabled=i===BLOCKS.length-1;
+    $('fStart').textContent=fRun?'Pause':(elapsed>0?'Resume':'Start');
+  }
+  function jump(i){
+    i=Math.max(0,Math.min(BLOCKS.length-1,i));
+    elapsed=BLOCKS[i].start*60;fBase=elapsed;fStart=Date.now();fPaint();
+  }
+  function fLoop(){elapsed=fBase+(Date.now()-fStart)/1000;fPaint()}
+  $('fStart').addEventListener('click',function(){
+    if(fRun){fRun=false;clearInterval(fTick);fPaint();return}
+    fRun=true;fBase=elapsed;fStart=Date.now();clearInterval(fTick);fTick=setInterval(fLoop,500);fPaint();
+  });
+  $('fReset').addEventListener('click',function(){fRun=false;clearInterval(fTick);elapsed=0;fBase=0;fPaint()});
+  $('fNext').addEventListener('click',function(){jump(curIdx()+1)});
+  $('fBack').addEventListener('click',function(){jump(curIdx()-1)});
+  $('allBlocks').innerHTML=BLOCKS.map(function(b,i){
+    return '<div class="mini"><span class="tm">'+hm(b.start)+'</span><span>'+b.title+'</span><button class="btn ghost small" data-i="'+i+'">Go</button></div>';
+  }).join('');
+  $('allBlocks').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-i]');if(!b)return;
+    jump(+b.dataset.i);window.scrollTo(0,0);
+  });
+  fPaint();
+})();
+</script>
+</body>
+</html>
